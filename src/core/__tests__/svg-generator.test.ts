@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { generateSvg, generateStaticSvg } from '../svg-generator.js';
 import { DEFAULT_CONFIG } from '../defaults.js';
 import { setStrict } from '../strict-mode.js';
+import { createBox } from '../box-generator.js';
 import type { Sequence, TerminalConfig } from '../../types.js';
 
 function makeConfig(overrides: Partial<TerminalConfig> = {}): TerminalConfig {
@@ -12,6 +13,30 @@ const basicSequences: Sequence[] = [
   { type: 'command', content: 'echo hello', typingDuration: 500 },
   { type: 'output', content: 'hello' },
 ];
+
+describe('box layout across render modes', () => {
+  it('shares continuous border geometry between animated and static output', () => {
+    const box = createBox({ width: 20, lines: ['[[fg:cyan]]hello[[/fg]]'] });
+    const animated = generateSvg([{ type: 'output', content: box }], makeConfig());
+    const staticSvg = generateStaticSvg(box.split('\n'), makeConfig());
+    const paths = (svg: string) => [...svg.matchAll(/<path fill="none"[^>]*>/g)].map(match => match[0]);
+    expect(paths(animated)).toHaveLength(3);
+    expect(paths(animated)).toEqual(paths(staticSvg));
+    expect(staticSvg).toContain('translate(0, 25.2)');
+    expect(animated).toContain('translate(0, 25.2)');
+    expect(animated).toContain('class="fade-in"');
+    expect(staticSvg).toContain('hello');
+  });
+
+  it('does not inject indentation into whitespace-preserving text nodes', () => {
+    const line = '  intentionally indented  ';
+    const animated = generateSvg([{ type: 'output', content: line }], makeConfig());
+    const staticSvg = generateStaticSvg([line], makeConfig());
+    for (const svg of [animated, staticSvg]) {
+      expect(svg).toMatch(/<text class="tt"[^>]*> {2}intentionally indented {2}<\/text>/);
+    }
+  });
+});
 
 describe('generateSvg', () => {
   it('produces valid SVG with role and aria-label', () => {
@@ -792,6 +817,34 @@ describe('over-tall animated band (#124)', () => {
     const w = warns.find(x => x.includes('rows tall'));
     expect(w).toBeDefined();
     expect(w).not.toContain('<script>'); // band content never reaches the log
+  });
+});
+
+describe('animated bands near the bottom of the viewport', () => {
+  const sequences: Sequence[] = [
+    { type: 'command', content: 'echo', typingDuration: 100 },
+    { type: 'output', content: 'one\ntwo\nthree' },
+    { type: 'command', content: 'exercise', typingDuration: 100 },
+    { type: 'output', content: 'head\nbody\nfeet', frames: [['head', 'body', 'feet'], ['HEAD', 'BODY', 'FEET']] },
+  ];
+
+  it.each([false, true])('scrolls the full band into view with autoHeight=%s', autoHeight => {
+    const config = makeConfig({ window: { ...DEFAULT_CONFIG.window, autoHeight, height: 200, minHeight: 100, maxHeight: 200 } });
+    const svg = generateSvg(sequences, config);
+    const scroll = /<animateTransform[\s\S]*?values="([^"]+)"[\s\S]*?dur="([\d.]+)ms"/.exec(svg);
+    expect(scroll).not.toBeNull();
+    const finalY = Number(scroll![1]!.split(';').at(-1)!.split(' ')[1]);
+    const band = /translate\(0, ([\d.]+)\)" class="fade-in" style="animation-delay: ([\d.]+)ms">\s*<g class="tt frame-cycle-2"/.exec(svg);
+    expect(band).not.toBeNull();
+    const lastRowY = finalY + Number(band![1]) + 2 * config.text.fontSize * config.text.lineHeight;
+    expect(lastRowY).toBeLessThan(200 - config.text.padding);
+    expect(Number(band![2])).toBeGreaterThanOrEqual(Number(scroll![2]));
+  });
+
+  it('resolves palette colors on animated frames', () => {
+    const config = makeConfig();
+    const svg = generateSvg([{ type: 'output', content: 'a', frames: [['a'], ['b']], color: 'brightRed' }], config);
+    expect(svg).toContain(`class="tt frame-cycle-2" fill="${config.theme.colors.brightRed}"`);
   });
 });
 

@@ -1,7 +1,7 @@
 {
   "name": "svg-terminal",
-  "version": "1.2.3",
-  "description": "Generate animated SVG terminals for GitHub READMEs from a declarative YAML config. 48 built-in blocks, 20 themes, zero runtime deps in the output.",
+  "version": "1.4.0",
+  "description": "Generate animated SVG terminals for GitHub READMEs from a declarative YAML config. 52 built-in blocks, 25 themes, zero runtime deps in the output.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -71,7 +71,7 @@
     "vitest": "^4.1.7"
   },
   "dependencies": {
-    "js-yaml": "^4.1.1",
+    "js-yaml": "^5.4.1",
     "zod": "^4.4.3"
   }
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Regenerates examples/demo.svg + the per-theme gallery under examples/gallery/.
+ * Regenerates desktop/mobile heroes, the theme gallery, and block catalog.
  * Driven by npm run demo. Cross-platform (no shell loops), and CI uses the
  * exit code from `git diff --exit-code` afterward to verify nothing drifted.
  *
@@ -15,7 +15,7 @@ process.env.TZ = 'UTC';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { generate, generateStatic, getBlock, listBlocks } from '../dist/index.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -43,6 +43,12 @@ const THEMES = [
   'flexoki',
   'github-light',
   'dayfox',
+  // Retro & videogame additions (v1.4.0)
+  'c64',
+  'synthwave',
+  'midnight-arcade',
+  'gameboy',
+  'pipboy',
 ];
 
 async function writeSvg(svg, relPath) {
@@ -60,11 +66,13 @@ const FIXED_NOW = new Date('2026-05-25T13:37:00Z');
 
 async function buildHero() {
   console.log('hero:');
-  const cfgPath = resolve(HERE, 'demo.yml');
-  const userConfig = yaml.load(readFileSync(cfgPath, 'utf-8'));
-  const opts = { configPath: cfgPath, cacheMode: 'off', now: FIXED_NOW };
-  await writeSvg(await generate(userConfig, opts), 'examples/demo.svg');
-  await writeSvg(await generateStatic(userConfig, opts), 'examples/demo-static.svg');
+  for (const name of ['demo', 'demo-mobile']) {
+    const cfgPath = resolve(HERE, `${name}.yml`);
+    const userConfig = yaml.load(readFileSync(cfgPath, 'utf-8'));
+    const opts = { configPath: cfgPath, cacheMode: 'off', now: FIXED_NOW };
+    await writeSvg(await generate(userConfig, opts), `examples/${name}.svg`);
+    await writeSvg(await generateStatic(userConfig, opts), `examples/${name}-static.svg`);
+  }
 }
 
 async function buildGallery() {
@@ -79,7 +87,11 @@ async function buildGallery() {
     // The OKLCH modern themes are meant to read crisp + sharp — preview them
     // with their default-off scanlines (the template forces scanlines on for
     // the classics' richer look). Drop shadow too for a clean modern card.
-    const MODERN = new Set(['modus-vivendi', 'oxocarbon', 'rose-pine', 'everforest', 'kanagawa', 'flexoki', 'github-light', 'dayfox']);
+    const MODERN = new Set([
+      'modus-vivendi', 'oxocarbon', 'rose-pine', 'everforest',
+      'kanagawa', 'flexoki', 'github-light', 'dayfox',
+      'midnight-arcade', 'synthwave', 'gameboy',
+    ]);
     const cfg = {
       ...tplConfig,
       theme,

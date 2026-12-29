@@ -9,9 +9,14 @@
 
 Generate animated SVG terminals from a declarative YAML config. The output is a single self-contained SVG that works inside GitHub's sandbox — no script, no external assets.
 
-![svg-terminal demo](./examples/demo.svg)
+<picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="./examples/demo-mobile-static.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="./examples/demo-static.svg">
+  <source media="(max-width: 600px)" srcset="./examples/demo-mobile.svg">
+  <img src="./examples/demo.svg" alt="svg-terminal demo">
+</picture>
 
-<sub>Demo above is the actual SVG this library produces. Source: [`examples/demo.yml`](./examples/demo.yml). Regenerate with `npm run demo`.</sub>
+<sub>Demo above is the actual SVG this library produces. Sources: [`desktop`](./examples/demo.yml) / [`mobile`](./examples/demo-mobile.yml). Reduced-motion visitors see a static version. Regenerate with `npm run demo`.</sub>
 
 ### Try in 60 seconds
 
@@ -31,13 +36,13 @@ Or as a GitHub Action — refresh your profile README on a schedule:
     commit: true
 ```
 
-See the full [GitHub Action](#github-action) section below, the [block catalog](./examples/blocks/) (48 blocks, one preview each), and the [20-theme gallery](#themes).
+See the full [GitHub Action](#github-action) section below, the [block catalog](./examples/blocks/) (52 blocks, one preview each), and the [25-theme gallery](#themes).
 
 ### What's in the box
 
 - **Declarative YAML config** — write blocks, pick a theme, run the CLI
-- **48 built-in blocks** — across identity, retro / fake-system, status, ASCII art, single- and multi-line animation, and humor categories. Browse the [block catalog](./examples/blocks/) for previews of each
-- **20 built-in themes** — 12 classics (dracula, nord, monokai, the amber/green-phosphor/cyberpunk CRT trio, solarized-dark, win95, catppuccin, tokyo-night, gruvbox, high-contrast) plus 8 sharp, modern, **WCAG-AAA** OKLCH additions (modus-vivendi, oxocarbon, rose-pine, everforest, kanagawa, flexoki, github-light, dayfox)
+- **52 built-in blocks** — across identity, retro / fake-system, gaming & arcade, status, ASCII art, single- and multi-line animation, and humor categories. Browse the [block catalog](./examples/blocks/) for previews of each
+- **25 built-in themes** — 12 classics (dracula, nord, monokai, the amber/green-phosphor/cyberpunk CRT trio, solarized-dark, win95, catppuccin, tokyo-night, gruvbox, high-contrast), 8 modern **WCAG-AAA** OKLCH additions (modus-vivendi, oxocarbon, rose-pine, everforest, kanagawa, flexoki, github-light, dayfox), and 5 retro & gaming palettes (c64, synthwave, midnight-arcade, gameboy, pipboy)
 - **Frame animation** — `BlockResult.animation = { frames, fps, loop }` powers the 10 animated blocks (spinners, clock, dice, progress bar, etc.). Frames may be single- **or multi-line** as of #69 (`jumping-jack` is the reference multi-line block)
 - **Dynamic-block cache** — the 5 cacheable blocks (weather, github-stats, github-languages, quote, fun-fact) write to `.svg-terminal-cache.json`. Pair with `--frozen-cache` for offline CI builds
 - **Reduced-motion respected** — `@media (prefers-reduced-motion)` clamps the CSS fade-ins AND (since v0.17) the frame cycle. SMIL-driven typing reveal, cursor walk, and scroll-on-overflow remain animated; pair with `--static` for full stillness
@@ -297,6 +302,32 @@ accessibility:
 
 **Reduced-motion caveat.** The SVG emits an inline `@media (prefers-reduced-motion: reduce)` rule, which applies to CSS animations — the fade-ins and the frame cycle (single- and multi-line) honor it (migrated SMIL → CSS in v0.17). The remaining SMIL holdouts — typing reveal, cursor walk, and scroll-on-overflow — don't read the same CSS media query, so users who set the OS-level reduced-motion preference still see those animate. If that's a problem for your audience, generate with `--static` — same content, no motion at all.
 
+### Mobile README images
+
+An SVG scales as an image; its terminal lines do not reflow when the README gets narrower. Generate a separate mobile config with a narrower `window.width`, a short prompt and commands, shorter bars, and content split into lines. See [the 360px mobile demo config](./examples/demo-mobile.yml); it uses the same six blocks as the desktop demo.
+
+Generate both layouts and their static fallbacks:
+
+```bash
+svg-terminal generate --config terminal.yml --output terminal.svg
+svg-terminal generate --config terminal-mobile.yml --output terminal-mobile.svg
+svg-terminal generate --config terminal.yml --output terminal-static.svg --static
+svg-terminal generate --config terminal-mobile.yml --output terminal-mobile-static.svg --static
+```
+
+Use `<picture>` in your GitHub README to select the mobile layout at viewport widths up to 600px and the static layout for visitors who prefer reduced motion. Source order matters: put the combined condition first.
+
+```html
+<picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="./terminal-mobile-static.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="./terminal-static.svg">
+  <source media="(max-width: 600px)" srcset="./terminal-mobile.svg">
+  <img src="./terminal.svg" alt="Terminal introduction">
+</picture>
+```
+
+The breakpoint checks the browser viewport width. The `<img>` supplies the desktop fallback for Markdown viewers that do not support `<picture>`.
+
 ### Caching API responses
 
 Dynamic blocks cache their responses in `.svg-terminal-cache.json` next to your config file (24h TTL by default). Commit that file alongside the YAML and CI builds become deterministic — no upstream hits, no diff churn from quote-of-the-minute drift.
@@ -323,6 +354,8 @@ svg-terminal generate --no-cache            # bypass cache entirely (don't read,
 ### Custom Blocks
 
 Custom blocks declare a strict zod `configSchema` so typos throw `BlockConfigError` at config-load time instead of silently falling back to defaults. Skipping the schema is allowed but discouraged — see [CONTRIBUTING.md](./CONTRIBUTING.md#adding-a-new-block).
+
+Both `generate()` and `generateStatic()` pass the schema's parsed object to `render()`, including defaults and transformations. The schema must produce an object.
 
 ```typescript
 import { z } from 'zod';
@@ -420,6 +453,7 @@ The action commits as `github-actions[bot]`; the `commit` input only runs `git a
 | `config` | `terminal.yml` | Path to the YAML config file |
 | `output` | `terminal.svg` | Output SVG file path |
 | `cache-mode` | `normal` | Dynamic-block cache behavior: `normal` \| `refresh` \| `frozen` \| `off` |
+| `strict` | `false` | Treat config warnings and over-tall animated bands as errors |
 | `static` | `false` | Generate a non-animated SVG (final-frame snapshot) |
 | `minify` | `false` | Strip inter-element whitespace from the output |
 | `commit` | `false` | Auto-commit the generated SVG (needs `permissions: contents: write`) |

@@ -1,5 +1,46 @@
 # Changelog
 
+## v1.4.0 — 2026-11-01 — retro videogame blocks and 5 OKLCH themes
+
+- Add 4 retro gaming terminal blocks:
+  - `konami-code`: 8-bit keypad cheat-code entry sequence with 30-lives unlock celebration.
+  - `retro-arcade`: Attract-mode high-score cabinet table with glowing initials and scores.
+  - `rpg-battle`: Turn-based ASCII dungeon boss battle with dynamic HP/MP meters and status pills.
+  - `text-adventure`: Classic interactive-fiction parser block with room descriptions and inventory.
+- Add 5 perceptual OKLCH retro themes:
+  - `c64`: Classic Commodore 64 indigo/lime palette.
+  - `synthwave`: Outrun neon magenta and electric cyan.
+  - `midnight-arcade`: Deep midnight navy with neon fuchsia highlights.
+  - `gameboy`: Retro DMG 4-shade olive green LCD palette.
+  - `pipboy`: Monochrome retro-future phosphor emerald.
+- Expand built-in theme collection from 20 to 25 themes, with full contrast validation.
+- Bump Action pin to `svg-terminal@1.4.0`.
+
+528 tests passing; clean static and animated SVG byte stability across all examples.
+
+## v1.3.1 — 2026-10-03 — continuous box borders and mobile README layouts
+
+- Render complete terminal box borders as SVG strokes so they remain continuous across line spacing and font fallbacks, including on phones.
+- Position colored box content consistently, including emoji, without shifting the right border.
+- Remove accidental formatting whitespace from terminal text nodes and retain fractional row positions in static output.
+- Add a compact 360px README demo with shorter commands and bars, retaining all six desktop demo blocks.
+- Select mobile images at viewport widths up to 600px and static images for reduced-motion visitors through the README's picture element.
+- Generate both mobile SVG variants in the existing demo workflow and document responsive README embedding.
+
+515 tests passing; desktop/mobile layouts reviewed at 320, 390, 600, 601, 768, and 1440 pixels.
+
+## v1.3.0 — 2026-10-02 — rendering fixes, reliable fetches, and strict Action input
+
+- Keep dynamic JSON/text fetch deadlines active through redirects and body reads; return fallback data on stream failures.
+- Scroll complete animated bands into view before they appear.
+- Resolve output colors against the active theme and preserve color overrides in static SVGs.
+- Share block rendering between animated and static generation, including schema defaults and transformations.
+- Preserve whitespace in text spans when minifying SVGs.
+- Use the tested CLI flag parser to reject missing values and honor `--`.
+- Expose the GitHub Action's `strict` input.
+- Upgrade js-yaml to 5.4.1 with compatible imports in the loader and demo script.
+- Update CodeQL init/analyze together to 4.37.4 and group future CodeQL dependency updates.
+
 ## v1.2.3 — 2026-05-30 — fix: static fallback no longer clips tall/scrolling content
 
 - **`generateStatic` auto-height grows to full content, ignoring `maxHeight` (`#129`).** The animated SVG scrolls when content exceeds the `maxHeight` viewport, but a *static* SVG can't scroll — so clamping it to `maxHeight` permanently clipped the overflow. Static now expands to the full content height (`minHeight` still applies). This makes a tall/scrolling animated terminal pair with a **complete** reduced-motion static fallback (the `<picture>` pattern). The animated path is unchanged (still clamps + scrolls). Byte-safe: no demo/snapshot drift (the change only affects static renders whose content exceeds `maxHeight`).
